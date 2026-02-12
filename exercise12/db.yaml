@@ -1,0 +1,53 @@
+---
+
+- name: DBserver setup
+  hosts: dbservers
+  become: yes
+
+  vars:
+    #dbname: electric
+    #dbuser: current
+    #dbpass: tesla
+  
+
+  tasks:
+    - debug:
+        msg: "The dbname is {{dbname}}"
+
+    - debug: 
+        var: dbuser
+
+    - name: Install MariaDB-server
+      ansible.builtin.yum:
+        name: mariadb-server
+        state: present
+
+    - name: Start MariaDB-server
+      ansible.builtin.service:
+        name: mariadb
+        state: started
+        enabled: yes
+
+    - name: Install PyMySQL
+      ansible.builtin.yum:
+        name: python3-PyMySQL
+        state: present
+
+    - name: Create a new database with var name
+      community.mysql.mysql_db:
+        login_unix_socket: /var/lib/mysql/mysql.sock
+        name: "{{dbname}}"
+        state: present
+
+    - name: Create database user with var name
+      community.mysql.mysql_user:
+        login_unix_socket: /var/lib/mysql/mysql.sock
+        name: "{{dbuser}}"
+        password: "{{dbpass}}"
+        priv: '*.*:ALL'
+        state: present
+      register: dbout
+
+    - name: print dbout variable
+      debug: 
+        var: dbout
